@@ -1,0 +1,15 @@
+{
+  "name": "csv-core-rattle",
+  "owner": {
+    "name": "jiayaoqijia",
+    "url": "https://github.com/jiayaoqijia"
+  },
+  "description": "Read and write CSV records in Rattle with a checked round-trip contract.",
+  "plugins": [
+    {
+      "name": "csv-core-rattle",
+      "source": "./",
+      "description": "Read and write CSV records in Rattle with a checked round-trip contract."
+    }
+  ]
+}

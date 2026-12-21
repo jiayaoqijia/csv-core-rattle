@@ -1,0 +1,25 @@
+-- Copyright 2026 The csv-core-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.csv_core.crate.given {𝓁} as ask
+from Rattle.csv_core.specs use parse, scan, escape, encode, body
+from RattleGenerated.Prelude use length, Some, [], ◌∷◌, ◌≤◌, ◌≡◌, ◌++◌
+
+abbrev pub read_record : ask.read_record-given
+read_record = record {
+    bytes = λ now. (length now.rest.now ≤ length now.input.now)
+        × (scan now.s now.row now.field now.rest.now ≡ parse now.input.now);
+    bytes-measure = λ now. length now.rest;
+}
+
+abbrev pub quote : ask.quote-given
+quote = record {
+    loop-b = λ now. now.out.old ++ escape now.b-iterator ≡ now.args.out.old ++ [ 34 ] ++ escape now.field.now;
+}
+
+abbrev pub write_record : ask.write_record-given
+write_record = record {
+    loop-field = λ now. Some (now.out ++ body now.field-iterator) ≡ encode now.row.now;
+}

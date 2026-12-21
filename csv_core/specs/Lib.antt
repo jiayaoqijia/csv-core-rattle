@@ -1,0 +1,45 @@
+-- Copyright 2026 The csv-core-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+pub mod Laws
+from RattleGenerated.Prelude use
+    List, None, Option, Some, [], cond, eqb, ℕ, ◌++◌, ◌∷◌, ◌||◌
+
+abbrev pub Bytes : Type 0
+Bytes = List ℕ
+abbrev pub Row : Type 0
+Row = List Bytes
+
+-- RFC 4180 field syntax generalized to byte payloads. Modes represent
+-- start, bare field, quoted field, just saw a quote, pending CR.
+abbrev pub scan : ℕ → Row → Bytes → Bytes → Option (Row × Bytes)
+scan s row field [] =
+    cond (eqb s 2 || eqb s 4) None (Some (row ++ [ field ], []))
+scan s row field (b ∷ bs) =
+    cond (eqb s 4) (cond (eqb b 10) (Some (row ++ [ field ], bs)) None)
+    (cond (eqb s 2)
+        (cond (eqb b 34) (scan 3 row field bs) (scan 2 row (field ++ [ b ]) bs))
+    (cond (eqb b 44) (scan 0 (row ++ [ field ]) [] bs)
+    (cond (eqb b 13) (scan 4 row field bs)
+    (cond (eqb b 10) None
+    (cond (eqb b 34)
+        (cond (eqb s 0) (scan 2 row field bs)
+        (cond (eqb s 3) (scan 2 row (field ++ [ b ]) bs) None))
+    (cond (eqb s 3) None (scan 1 row (field ++ [ b ]) bs)))))))
+
+abbrev pub parse : Bytes → Option (Row × Bytes)
+parse [] = None
+parse (b ∷ bs) = scan 0 [] [] (b ∷ bs)
+
+abbrev pub escape : Bytes → Bytes
+escape [] = []
+escape (b ∷ bs) = cond (eqb b 34) [ b, b ] [ b ] ++ escape bs
+
+-- Append one comma and a quoted field per remaining field, followed by CRLF.
+abbrev pub body : Row → Bytes
+body [] = [ 13, 10 ]
+body (x ∷ xs) = [ 44, 34 ] ++ escape x ++ [ 34 ] ++ body xs
+
+abbrev pub encode : Row → Option Bytes
+encode [] = None
+encode (x ∷ xs) = Some ([ 34 ] ++ escape x ++ [ 34 ] ++ body xs)

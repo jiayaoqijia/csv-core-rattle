@@ -1,0 +1,91 @@
+// Copyright 2026 The csv-core-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! CSV records with byte payloads and CRLF separators.
+#![targets("x86_64-linux")]
+#![total]
+ghost { from RattleGenerated.Prelude use ◌∷◌ };
+
+
+fn split(input: &[u8]) -> (u8, &[u8])
+    requires { 0 < length input.now }
+    ensures { input.now ≡ result.0 ∷ result.1.now }
+{
+    (input[0], input.split_at(1).1)
+}
+
+/// Decode the first record. Return its fields and unconsumed input.
+pub fn read_record(input: &[u8]) -> Option<(Vec<Vec<u8>>, &[u8])>
+    ensures read { (it : _) → result ≡ Some it → specs.parse input.now ≡ Some (it.0, it.1.now) }
+    ensures less { (it : _) → result ≡ Some it → length it.1.now < length input.now }
+    ensures bad { result ≡ None → specs.parse input.now ≡ None }
+{
+    if input.is_empty() { return None; }
+    let mut row = Vec::new();
+    let mut field = Vec::new();
+    let mut s = 0u8;
+    let mut rest = input;
+    'bytes: while !rest.is_empty() {
+        let (b, tail) = split(rest);
+        rest = tail;
+        if s == 4 {
+            if b != b'\n' { return None; }
+            row.push(field);
+            return Some((row, rest));
+        } else if s == 2 {
+            if b == b'"' { s = 3; } else { field.push(b); }
+        } else if b == b',' {
+            row.push(field);
+            field = Vec::new();
+            s = 0;
+        } else if b == b'\r' {
+            s = 4;
+        } else if b == b'\n' {
+            return None;
+        } else if b == b'"' {
+            if s == 3 { field.push(b); }
+            else if s != 0 { return None; }
+            s = 2;
+        } else if s == 3 {
+            return None;
+        } else {
+            field.push(b);
+            s = 1;
+        }
+    }
+    if s == 2 || s == 4 { return None; }
+    row.push(field);
+    Some((row, rest))
+}
+
+fn quote(out: &mut Vec<u8>, field: &[u8])
+    ensures { out.new ≡ out.old ++ [ 34 ] ++ specs.escape field.now ++ [ 34 ] }
+{
+    out.push(b'"');
+    for &b in field {
+        if b == b'"' { out.push(b); }
+        out.push(b);
+    }
+    out.push(b'"');
+}
+
+/// Quote every field and terminate with CRLF. Zero fields have no representation.
+pub fn write_record(row: &[Vec<u8>]) -> Option<Vec<u8>>
+    ensures exact { result ≡ specs.encode row.now }
+    ensures alone { (wire : specs.Bytes) → result ≡ Some wire → specs.parse wire ≡ Some (row.now, []) }
+    ensures roundtrip {
+        (wire : specs.Bytes) → result ≡ Some wire →
+        (rest : specs.Bytes) → specs.parse (wire ++ rest) ≡ Some (row.now, rest) }
+{
+    if row.is_empty() { return None; }
+    let mut out = Vec::new();
+    quote(&mut out, &row[0]);
+    let fields = row.split_at(1).1;
+    for field in fields {
+        out.push(b',');
+        quote(&mut out, field);
+    }
+    out.push(b'\r');
+    out.push(b'\n');
+    Some(out)
+}

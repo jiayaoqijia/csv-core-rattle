@@ -1,0 +1,29 @@
+// Copyright 2026 The csv-core-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+#![targets("x86_64-linux")]
+
+use csv_core::{read_record, write_record};
+ghost { from Rattle.csv_core.specs use encode };
+
+/// Client code using just the public contracts to recover every field.
+#[total]
+pub fn copy_row(row: &[Vec<u8>]) -> Option<Vec<Vec<u8>>>
+    ensures copy { (wire : _) → encode row.now ≡ Some wire → result ≡ Some row.now }
+    ensures empty { encode row.now ≡ None → result ≡ None }
+{
+    let wire = write_record(row)?;
+    let (fields, _) = read_record(&wire)?;
+    Some(fields)
+}
+
+#[unconfined]
+fn main() {
+    let (row, rest) = read_record(b"red,\"blue,green\",\"a\"\"b\"\r\nnext").unwrap();
+    assert!(rest == b"next");
+    let fields = copy_row(&row).unwrap();
+    assert!(fields[1].as_slice() == b"blue,green");
+    assert!(fields[2].as_slice() == b"a\"b");
+    assert!(read_record(b"\"open").is_none());
+    println!("{} fields recovered", fields.len());
+}

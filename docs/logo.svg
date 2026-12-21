@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Quoted CSV fields with a comma and verification mark</title>
+  <rect width="128" height="128" rx="28" fill="#16213a"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M34 28H22v62h12M94 28h12v47" stroke="#4f6fa8" stroke-width="6"/>
+    <path d="M38 47v14m12-14v14m28-14v14m12-14v14" stroke="#7fa7ff" stroke-width="7"/>
+    <path d="M65 70q0 11-8 17" stroke="#7fa7ff" stroke-width="6"/>
+    <path d="m78 91 9 9 20-19" stroke="#5fe3a1" stroke-width="7"/>
+  </g>
+  <circle cx="64" cy="70" r="6" fill="#7fa7ff"/>
+</svg>
